@@ -1,41 +1,40 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=DM+Sans:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=DM+Sans:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ─── Design Tokens ─────────────────────────────────── */
+/* Theme: green on black.
+   Values are RGB channels so Tailwind can add opacity. Each one is exposed as a
+   colour of the same name in tailwind.config.ts; change the theme here only. */
 :root {
-  --bg-primary:   #0c0e14;
-  --bg-secondary: #13161f;
-  --bg-tertiary:  #1a1e2a;
+  color-scheme: dark;
 
-  --acc-purple: #8b7ff5;
-  --acc-teal:   #3ecfba;
-  --acc-amber:  #f5a04a;
-  --acc-red:    #f87171;
+  --canvas:  5 8 6;        /* page background */
+  --surface: 11 17 13;     /* cards, code blocks */
+  --raised:  19 29 22;     /* hover, neutral badges */
+  --line:    31 46 36;     /* borders */
 
-  --ink-primary:   #e8e9f0;
-  --ink-secondary: #a8adc4;
-  --ink-muted:     #5c6282;
+  --brand:   52 224 125;   /* links, actions, "solved", "easy" */
+  --warn:    245 176 74;   /* "medium", warnings */
+  --danger:  248 113 113;  /* "hard", rating loss */
 
-  --line: #1f2336;
+  --ink-primary:   231 241 234;
+  --ink-secondary: 168 187 174;
+  --ink-muted:     120 142 127;
 }
 
-/* light mode — uncomment and wire up a toggle if you want it */
-/* .light { --bg-primary: #fafaf8; ... } */
+html { scroll-behavior: smooth; }
 
-/* ─── Base ───────────────────────────────────────────── */
-html { font-family: 'DM Sans', sans-serif; scroll-behavior: smooth; }
-body { background: var(--bg-primary); color: var(--ink-primary); }
+::selection { background: rgb(var(--brand) / 0.3); }
 
-::selection { background: rgba(139,127,245,0.3); }
+:focus-visible { outline: 2px solid rgb(var(--brand)); outline-offset: 2px; }
 
-/* ─── Scrollbar ──────────────────────────────────────── */
-::-webkit-scrollbar       { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: var(--bg-secondary); }
-::-webkit-scrollbar-thumb { background: var(--bg-tertiary); border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: var(--acc-purple); }
+::-webkit-scrollbar             { width: 8px; height: 8px; }
+::-webkit-scrollbar-track       { background: rgb(var(--canvas)); }
+::-webkit-scrollbar-thumb       { background: rgb(var(--line)); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--brand)); }
 
-/* ─── Syntax highlight override ──────────────────────── */
-.shiki { padding: 1rem 1.25rem; border-radius: 8px; font-size: 13px; line-height: 1.7; overflow-x: auto; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

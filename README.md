@@ -1,6 +1,6 @@
 # AlgoNotes
 
-> Your personal competitive programming brain dump — solutions, trick articles, contest logs, and blogs. Built with Next.js 14, hosted free on Vercel.
+> Your personal competitive programming brain dump — solutions, trick articles, contest logs, and blogs. Built with Next.js 15, hosted free on Vercel.
 
 ## Quick Start
 
@@ -8,7 +8,15 @@
 npm install
 npm run dev
 # → http://localhost:3000
+
+npm run typecheck   # type errors only
+npm run build       # what Vercel runs
 ```
+
+Read counts need `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in `.env`
+(and in the Vercel project settings). Without them the site still works; only the
+counter shows an error. Note that opening a solution page locally adds a read to
+whichever database `.env` points at.
 
 ## Deploy (free)
 
@@ -20,7 +28,7 @@ npm run dev
 
 ## Adding Content
 
-All content lives in `/content` as `.mdx` files. No CMS, no database.
+All content lives in `/content` as `.mdx` files. No CMS.
 
 ### New Solution
 Create `/content/solutions/XXXX-problem-name.mdx`:
@@ -48,7 +56,7 @@ Create `/content/tricks/trick-name.mdx`:
 ```yaml
 ---
 title: "Trick Name"
-category: "Binary Search"   # used for icon + grouping
+category: "Binary Search"   # shown as the card label
 level: "intermediate"       # beginner | intermediate | advanced
 tags: ["binary-search"]
 date: "2025-04-22"
@@ -108,41 +116,72 @@ Available inside every `.mdx` file:
 
 ---
 
-## File Structure
+## Architecture
 
 ```
 algonotes/
-├── app/                    # Next.js App Router pages
-│   ├── layout.tsx          # Root layout (navbar + footer)
-│   ├── page.tsx            # Homepage
-│   ├── solutions/          # /solutions + /solutions/[slug]
-│   ├── tricks/             # /tricks   + /tricks/[slug]
-│   ├── contests/           # /contests + /contests/[slug]
-│   └── blog/               # /blog     + /blog/[slug]
-│
-├── components/             # Reusable UI components
-├── content/                # ← ALL YOUR WRITING LIVES HERE
-│   ├── solutions/
-│   ├── tricks/
-│   ├── contests/
-│   └── blog/
+├── app/                      # Routes only: fetch from `library`, render components
+│   └── api/views/            # Read counter endpoint
 │
 ├── lib/
-│   ├── types.ts            # Central type definitions
-│   ├── mdx.ts              # Content engine (reads MDX files)
-│   └── shiki.ts            # Syntax highlighter
+│   ├── content/              # Content layer (classes)
+│   │   ├── index.ts          # Exports `library`; import from here only
+│   │   ├── ContentLibrary.ts # One repository per content type
+│   │   ├── MdxFileReader.ts  # Reads and parses .mdx; only file system access
+│   │   ├── types.ts          # Frontmatter shapes
+│   │   ├── models/           # Post (abstract) → Solution, TrickArticle, ContestLog, BlogPost
+│   │   └── repositories/     # PostRepository<T> → SolutionRepository
+│   ├── views/ViewCounter.ts  # Read counts in Upstash Redis
+│   └── config/site.ts        # Site name, navigation, links
 │
-└── styles/globals.css      # Design tokens + Tailwind base
+├── components/
+│   ├── layout/               # Navbar, footer, page shells
+│   ├── cards/                # Card base and one card per content type
+│   ├── post/                 # Single-post layout, MDX rendering, read count
+│   ├── filters/              # Solution filters
+│   └── ui/                   # Badges, tags, buttons
+│
+├── content/                  # ← ALL YOUR WRITING LIVES HERE
+└── styles/globals.css        # Theme colours
 ```
+
+Data flows one way: `.mdx` file → `MdxFileReader` → `PostRepository` → model → page → component.
+
+```ts
+import { library } from "@/lib/content";
+
+library.solutions.getRecent(3);
+library.solutions.search({ tag: "greedy", difficulty: "easy" });
+library.tricks.findBySlug("binary-search-on-answer"); // TrickArticle | null
+```
+
+React components are functions, because hooks and server components require it. Classes
+are used for the data and logic behind them. Pass plain values, not model instances, to
+`"use client"` components: Next.js cannot send class instances to the browser.
+
+### Adding a content type
+
+1. Add its frontmatter interface to `lib/content/types.ts`.
+2. Add a model extending `Post` in `lib/content/models/`.
+3. Add a repository line to `ContentLibrary`.
+4. Add a card in `components/cards/` and pages in `app/<type>/`, using `ListingPage` and `PostArticle`.
+
+### Changing the theme
+
+Edit the colour variables at the top of `styles/globals.css`.
+
+### Deploying safely
+
+`outputFileTracingIncludes` in `next.config.mjs` ships `/content` with the Vercel
+functions. Removing it can break pages in production that work locally.
 
 ---
 
-## Planned Enhancements (Easy to Add)
+## Planned Enhancements
 
-- [ ] `/tags` page — `lib/mdx.ts` already has `getAllTags()`
-- [ ] Search — add `pagefind` (runs at build time, zero cost)
-- [ ] Comments — add `giscus` (GitHub Discussions, free)
-- [ ] RSS feed — one new `app/feed.xml/route.ts` file
-- [ ] Light mode — CSS variables already set up in `globals.css`
-- [ ] Rating graph — add a chart component to contest detail page
-- [ ] Problem count per tag — `getAllTags()` returns counts
+- [ ] `/tags` page
+- [ ] Search with `pagefind` (runs at build time)
+- [ ] Comments with `giscus` (GitHub Discussions)
+- [ ] RSS feed at `app/feed.xml/route.ts`
+- [ ] Syntax highlighting in code blocks
+- [ ] Rating graph on the contest page

@@ -1,46 +1,49 @@
 import type { Config } from "tailwindcss";
+import typography from "@tailwindcss/typography";
+
+/** Colour from a CSS variable in globals.css, with support for opacity (`bg-brand/10`). */
+const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+const solid = (name: string) => `rgb(var(--${name}))`;
 
 const config: Config = {
-  content: [
-    "./pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
-  darkMode: "class",
+  content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
       fontFamily: {
         mono: ["'JetBrains Mono'", "monospace"],
-        display: ["'Fraunces'", "serif"],
         body: ["'DM Sans'", "sans-serif"],
       },
       colors: {
-        bg: {
-          primary:   "var(--bg-primary)",
-          secondary: "var(--bg-secondary)",
-          tertiary:  "var(--bg-tertiary)",
-        },
-        acc: {
-          purple: "var(--acc-purple)",
-          teal:   "var(--acc-teal)",
-          amber:  "var(--acc-amber)",
-          red:    "var(--acc-red)",
-        },
+        canvas:  token("canvas"),
+        surface: token("surface"),
+        raised:  token("raised"),
+        line:    token("line"),
+        brand:   token("brand"),
+        warn:    token("warn"),
+        danger:  token("danger"),
         ink: {
-          primary:   "var(--ink-primary)",
-          secondary: "var(--ink-secondary)",
-          muted:     "var(--ink-muted)",
+          primary:   token("ink-primary"),
+          secondary: token("ink-secondary"),
+          muted:     token("ink-muted"),
         },
-        line: "var(--line)",
       },
       typography: {
         DEFAULT: {
           css: {
-            color: "var(--ink-primary)",
-            a: { color: "var(--acc-purple)" },
+            "--tw-prose-body":          solid("ink-secondary"),
+            "--tw-prose-headings":      solid("ink-primary"),
+            "--tw-prose-bold":          solid("ink-primary"),
+            "--tw-prose-links":         solid("brand"),
+            "--tw-prose-bullets":       solid("brand"),
+            "--tw-prose-counters":      solid("brand"),
+            "--tw-prose-quotes":        solid("ink-secondary"),
+            "--tw-prose-quote-borders": solid("brand"),
+            "--tw-prose-code":          solid("brand"),
+            "--tw-prose-hr":            solid("line"),
+            "--tw-prose-th-borders":    solid("line"),
+            "--tw-prose-td-borders":    solid("line"),
             code: {
-              color: "var(--acc-teal)",
-              background: "var(--bg-tertiary)",
+              backgroundColor: solid("raised"),
               padding: "2px 6px",
               borderRadius: "4px",
               fontWeight: "400",
@@ -52,6 +55,7 @@ const config: Config = {
       },
     },
   },
-  plugins: [require("@tailwindcss/typography")],
+  plugins: [typography],
 };
+
 export default config;

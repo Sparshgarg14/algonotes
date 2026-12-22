@@ -1,18 +1,18 @@
-import { getAllContests } from "@/lib/mdx";
-import { ContestCard }   from "@/components/ContestCard";
 import type { Metadata } from "next";
+import { CardGrid } from "@/components/cards/CardGrid";
+import { ContestCard } from "@/components/cards/ContestCard";
+import { ListingPage } from "@/components/layout/ListingPage";
+import { library } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Contest Logs" };
 
 export default function ContestsPage() {
-  const contests = getAllContests();
+  const contests = library.contests.getAll();
   return (
-    <div className="px-6 md:px-16 py-12 max-w-5xl">
-      <h1 className="font-display text-4xl font-semibold mb-2">Contest Logs</h1>
-      <p className="text-ink-secondary mb-8">{contests.length} post-mortems</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {contests.map((c) => <ContestCard key={c.slug} contest={c} />)}
-      </div>
-    </div>
+    <ListingPage title="Contest Logs" subtitle={`${contests.length} post-mortems`}>
+      <CardGrid columns={2}>
+        {contests.map((contest) => <ContestCard key={contest.slug} contest={contest} />)}
+      </CardGrid>
+    </ListingPage>
   );
 }
