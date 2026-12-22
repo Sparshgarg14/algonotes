@@ -1,34 +1,23 @@
 import { NextResponse } from "next/server";
-import { Redis } from "@upstash/redis";
+import { ViewCounter } from "@/lib/views/ViewCounter";
 
-const redis = new Redis({
-  url:   process.env.UPSTASH_REDIS_REST_URL!,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-});
+const views = ViewCounter.fromEnv();
 
-function getSlug(request: Request) {
-  const url = new URL(request.url);
-  const slug = url.searchParams.get("slug");
-  if (!slug) throw new Error("Missing slug parameter");
-  return slug;
+/** Runs a counter operation for `?slug=...` and wraps the result as JSON. */
+async function respondWithCount(request: Request, operation: (slug: string) => Promise<number>) {
+  try {
+    const slug = new URL(request.url).searchParams.get("slug");
+    if (!slug) throw new Error("Missing slug parameter");
+    return NextResponse.json({ count: await operation(slug) });
+  } catch (error) {
+    return NextResponse.json({ error: (error as Error).message }, { status: 400 });
+  }
 }
 
 export async function GET(request: Request) {
-  try {
-    const slug = getSlug(request);
-    const count = await redis.get<number>(`views:${slug}`) ?? 0;
-    return NextResponse.json({ count });
-  } catch (error) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 400 });
-  }
+  return respondWithCount(request, (slug) => views.get(slug));
 }
 
 export async function POST(request: Request) {
-  try {
-    const slug = getSlug(request);
-    const count = await redis.incr(`views:${slug}`);
-    return NextResponse.json({ count });
-  } catch (error) {
-    return NextResponse.json({ error: (error as Error).message }, { status: 400 });
-  }
+  return respondWithCount(request, (slug) => views.increment(slug));
 }

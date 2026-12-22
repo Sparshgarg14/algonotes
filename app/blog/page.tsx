@@ -1,18 +1,19 @@
-import { getAllBlogs } from "@/lib/mdx";
-import { BlogCard }   from "@/components/BlogCard";
 import type { Metadata } from "next";
+import { BlogCard } from "@/components/cards/BlogCard";
+import { CardGrid } from "@/components/cards/CardGrid";
+import { ListingPage } from "@/components/layout/ListingPage";
+import { library } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Blog" };
 
 export default function BlogPage() {
-  const posts = getAllBlogs();
+  const posts = library.blogs.getAll();
   return (
-    <div className="px-6 md:px-16 py-12 max-w-5xl">
-      <h1 className="font-display text-4xl font-semibold mb-2">Blog</h1>
-      <p className="text-ink-secondary mb-8">Thoughts on CP, career, and code</p>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {posts.map((p) => <BlogCard key={p.slug} post={p} />)}
-      </div>
-    </div>
+    <ListingPage title="Blog" subtitle="Thoughts on CP, career, and code">
+      <CardGrid columns={2}>
+        {posts.map((post) => <BlogCard key={post.slug} post={post} />)}
+      </CardGrid>
+      {posts.length === 0 && <p className="text-ink-muted">No posts yet.</p>}
+    </ListingPage>
   );
 }

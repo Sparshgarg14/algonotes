@@ -1,52 +1,40 @@
-import { getAllSolutions } from "@/lib/mdx";
-import { SolutionCard }   from "@/components/SolutionCard";
-import { TagFilterBar }   from "@/components/TagFilterBar";
-import type { Metadata }  from "next";
+import type { Metadata } from "next";
+import { CardGrid } from "@/components/cards/CardGrid";
+import { SolutionCard } from "@/components/cards/SolutionCard";
+import { SolutionFilterBar } from "@/components/filters/SolutionFilterBar";
+import { ListingPage } from "@/components/layout/ListingPage";
+import { library, type SolutionFilter } from "@/lib/content";
 
 export const metadata: Metadata = { title: "Solutions" };
 
 interface Props {
-  searchParams: Promise<{
-    tag?:        string;
-    platform?:   string;
-    difficulty?: string;
-  }>;
+  searchParams: Promise<SolutionFilter>;
 }
 
 export default async function SolutionsPage({ searchParams }: Props) {
   const { tag, platform, difficulty } = await searchParams;
-
-  let solutions = getAllSolutions();
-
-  if (tag)        solutions = solutions.filter((s) => s.tags.includes(tag));
-  if (platform)   solutions = solutions.filter((s) => s.platform === platform);
-  if (difficulty) solutions = solutions.filter((s) => s.difficulty === difficulty);
-
-  const allTags = [...new Set(getAllSolutions().flatMap((s) => s.tags))];
+  const filter: SolutionFilter = { tag, platform, difficulty };
+  const solutions = library.solutions.search(filter);
 
   return (
-    <div className="px-6 md:px-16 py-12 max-w-5xl">
-      <h1 className="font-display text-4xl font-semibold mb-2">Solutions</h1>
-      <p className="text-ink-secondary mb-8">
-        {solutions.length} solution{solutions.length !== 1 ? "s" : ""} · LeetCode & Codeforces
-      </p>
-
-      <TagFilterBar
-        tags={allTags}
+    <ListingPage
+      title="Solutions"
+      subtitle={`${solutions.length} solution${solutions.length === 1 ? "" : "s"} · LeetCode & Codeforces`}
+    >
+      <SolutionFilterBar
+        tags={library.solutions.getTags()}
         platforms={["leetcode", "codeforces", "atcoder"]}
         difficulties={["easy", "medium", "hard"]}
-        active={{ tag, platform, difficulty }}
+        active={filter}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-8">
-        {solutions.map((s) => <SolutionCard key={s.slug} solution={s} />)}
-      </div>
+      <CardGrid columns={3}>
+        {solutions.map((solution) => <SolutionCard key={solution.slug} solution={solution} />)}
+      </CardGrid>
 
       {solutions.length === 0 && (
-        <p className="text-ink-muted mt-12 text-center">
-          No solutions found for these filters.
-        </p>
+        <p className="text-ink-muted mt-12 text-center">No solutions found for these filters.</p>
       )}
-    </div>
+    </ListingPage>
   );
 }

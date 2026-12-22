@@ -1,76 +1,50 @@
-import { getSolution, getAllSolutions } from "@/lib/mdx";
-import { MDXContent }      from "@/components/MDXContent";
-import { Tag }             from "@/components/Tag";
-import { DifficultyBadge } from "@/components/DifficultyBadge";
-import { PlatformBadge }   from "@/components/PlatformBadge";
-import { ViewCount }       from "@/components/ViewCount";
-import { notFound }        from "next/navigation";
-import type { Metadata }   from "next";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { PostArticle } from "@/components/post/PostArticle";
+import { ViewCount } from "@/components/post/ViewCount";
+import { Badge } from "@/components/ui/Badge";
+import { DifficultyBadge } from "@/components/ui/DifficultyBadge";
+import { PlatformBadge } from "@/components/ui/PlatformBadge";
+import { library } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
 
 interface Props { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  try {
-    const { meta } = getSolution(slug);
-    return { title: meta.title, description: meta.excerpt };
-  } catch {
-    return { title: "Solution Not Found" };
-  }
+  const solution = library.solutions.findBySlug((await params).slug);
+  return solution
+    ? { title: solution.title, description: solution.excerpt }
+    : { title: "Solution Not Found" };
 }
 
 export function generateStaticParams() {
-  return getAllSolutions().map((s) => ({ slug: s.slug }));
+  return library.solutions.getStaticParams();
 }
 
 export default async function SolutionPage({ params }: Props) {
-  const { slug } = await params;
-
-  let data;
-  try {
-    data = getSolution(slug);
-  } catch {
-    notFound();
-  }
-
-  const { meta, content } = data!;
+  const solution = library.solutions.findBySlug((await params).slug);
+  if (!solution) notFound();
 
   return (
-    <article className="px-6 md:px-16 py-12 max-w-3xl">
-      <div className="mb-8">
-        <div className="flex flex-wrap gap-2 mb-4">
-          <PlatformBadge platform={meta.platform} />
-          <DifficultyBadge difficulty={meta.difficulty} />
-          {meta.contestRound && (
-            <span className="text-xs px-2 py-0.5 rounded bg-acc-amber/10 text-acc-amber font-mono">
-              {meta.contestRound}
-            </span>
-          )}
-        </div>
-
-        <h1 className="font-display text-3xl font-semibold mb-3">{meta.title}</h1>
-        <p className="text-ink-secondary mb-4">{meta.excerpt}</p>
-        <div className="mb-4">
-          <ViewCount slug={slug} />
-        </div>
-
-        <div className="flex flex-wrap gap-4 text-xs font-mono text-ink-muted mb-4">
-          <span>⏱ Time: <span className="text-acc-teal">{meta.timeComplexity}</span></span>
-          <span>💾 Space: <span className="text-acc-teal">{meta.spaceComplexity}</span></span>
-          <span>📅 {meta.date}</span>
-          <span>⏳ {meta.readingTime}</span>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {meta.tags.map((t) => <Tag key={t} tag={t} />)}
-        </div>
+    <PostArticle
+      post={solution}
+      badges={
+        <>
+          <PlatformBadge platform={solution.platform} />
+          <DifficultyBadge difficulty={solution.difficulty} />
+          {solution.contestRound && <Badge>{solution.contestRound}</Badge>}
+        </>
+      }
+    >
+      <p className="text-ink-secondary">{solution.excerpt}</p>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-mono text-ink-muted">
+        <span>Time: <span className="text-brand">{solution.timeComplexity}</span></span>
+        <span>Space: <span className="text-brand">{solution.spaceComplexity}</span></span>
+        <span>{solution.date}</span>
+        <span>{solution.readingTime}</span>
+        <ViewCount slug={solution.slug} />
       </div>
-
-      <hr className="border-line mb-8" />
-
-      <MDXContent source={content} />
-    </article>
+    </PostArticle>
   );
 }

@@ -1,12 +1,10 @@
-import { dirname } from "path";
-import { fileURLToPath } from "url";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  pageExtensions: ["ts", "tsx", "md", "mdx"],
-
+  // Some pages read /content at request time. Next.js cannot always detect that,
+  // so ship the files with the Vercel functions explicitly. Do not remove.
+  outputFileTracingIncludes: {
+    "/**": ["./content/**/*.mdx"],
+  },
 };
 
 export default nextConfig;
